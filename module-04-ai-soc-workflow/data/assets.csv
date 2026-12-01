@@ -1,0 +1,8 @@
+host,type,criticality,owner
+nv-dc-01,domain controller,4,IT Ops
+nv-bkp-01,backup server,4,IT Ops
+nv-files-01,customer file server,4,Loans
+nv-fin-01,finance server,3,Finance
+nv-app-01,application server,3,IT Ops
+nv-mail-01,mail relay,2,IT Ops
+nv-web-01,intranet web server,2,IT Ops

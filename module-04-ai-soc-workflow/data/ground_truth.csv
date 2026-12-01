@@ -1,0 +1,7 @@
+entity,case,is_attack
+f.greco,"hijacked account (session token replay, exfiltration via the backup server)",1
+s.ferri,slow-and-low insider (uploads grow for three weeks),1
+a.costa,"role change: works in IT Ops, HR still lists Customer Service",0
+svc-backup,"nightly backup transfer, normal for this account",0
+m.rossi,corporate VPN exit node that looks like impossible travel,0
+g.bruno,weekly admin maintenance script (encoded PowerShell),0

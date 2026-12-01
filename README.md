@@ -57,6 +57,15 @@ permission-aware retrieval, **Presidio** output redaction and a structured audit
 and least privilege stops it anyway: defense in depth.
 This module runs locally (Ollama, CPU only), not on Colab. See the [module README](module-03-secure-ai-workflow/README.md) for setup and the recording runbook.
 
+## Module 4 — AI SOC Workflow
+
+One shift in Northvale's security operations centre, replayed from a command line: **472 events → 35 alerts → 12 after dedup → 6 incidents**.
+Pattern rules mapped to **MITRE ATT&CK**, **UEBA** with self, peer and Isolation Forest baselines (a slow insider is caught by her peers and missed by
+her own baseline), a calibrated classifier, a local LLM report whose citations are checked, a response policy with human and executive approval,
+and analyst feedback that retrains the classifier, including a broad suppression rule that hides a real attack.
+Runs locally on a CPU (`uv run soc.py all`; Ollama optional). See the [module README](module-04-ai-soc-workflow/README.md),
+[RECORDING.md](module-04-ai-soc-workflow/RECORDING.md) and [EXERCISES.md](module-04-ai-soc-workflow/EXERCISES.md).
+
 *More modules coming soon.*
 
 ## How to run
@@ -114,13 +123,22 @@ secai-course/
 │   ├── 04_data_risk_report.ipynb
 │   ├── northvale.py              ← synthetic dataset generator (seed 42)
 │   └── requirements.txt
-└── module-03-secure-ai-workflow/
-    ├── README.md                 ← setup and recording runbook
-    ├── versions/                 ← v0_naked.py … v6_audit.py, one control added per version
-    ├── nora/                     ← the controls (gateway, firewall, sanitize, audit) + RAG and LLM
-    ├── data/docs/                ← Nora's 5 documents (one is poisoned)
-    ├── serve.py                  ← all versions in one server
-    ├── attacks.py                ← the 8-attack scoreboard
+├── module-03-secure-ai-workflow/
+│   ├── README.md                 ← setup and recording runbook
+│   ├── versions/                 ← v0_naked.py … v6_audit.py, one control added per version
+│   ├── nora/                     ← the controls (gateway, firewall, sanitize, audit) + RAG and LLM
+│   ├── data/docs/                ← Nora's 5 documents (one is poisoned)
+│   ├── serve.py                  ← all versions in one server
+│   ├── attacks.py                ← the 8-attack scoreboard
+│   ├── pyproject.toml
+│   └── uv.lock
+└── module-04-ai-soc-workflow/
+    ├── README.md  RECORDING.md  EXERCISES.md
+    ├── soc.py                    ← CLI: uv run soc.py <stage> | all
+    ├── soc/                      ← one file per stage (generate, detect, ueba, … close)
+    ├── data/                     ← generated logs, lookups, labelled history, saved LLM summary
+    ├── config.yaml  policy.yaml
+    ├── tests/                    ← the teaching outcomes, asserted (uv run pytest)
     ├── pyproject.toml
     └── uv.lock
 ```

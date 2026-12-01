@@ -1,0 +1,20 @@
+# Everything a student may want to change lives here or in policy.yaml.
+seed: 42
+
+llm:
+  model: qwen2.5:1.5b        # any Ollama chat model; swap it and rerun `soc.py summarize`
+  temperature: 0
+
+ueba:
+  z_cap: 6                    # a robust z-score at or above this counts as "fully anomalous"
+  flag_z: 3.5                # self / peer detector flags a feature at or above this z
+  flag_if: 0.75              # Isolation Forest flags a user-day at or above this anomaly score (0-1)
+  weights: {self: 35, peer: 35, iforest: 30}   # risk = weighted sum, 0-100
+  alert_risk: 45             # users at or above this risk become a UEBA alert
+
+correlate:
+  dedup_minutes: 30          # same rule + same user within this window = one alert
+  window_hours: 4            # alerts sharing a user or host within this window = one incident
+
+score:
+  analyst_label_weight: 10   # an analyst's label counts as this many historical labels

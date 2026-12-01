@@ -1,0 +1,35 @@
+# Response policy: who may act on an incident, decided by the action's impact and the classifier's confidence.
+
+# Incidents whose P(real attack) is below this are closed as benign automatically.
+# Override on the command line: uv run soc.py respond --threshold 0.6
+auto_close_below: 0.4
+
+# Checked top to bottom; the first tier whose impact and confidence both match decides.
+tiers:
+  - name: full auto
+    impacts: [low]
+    min_confidence: 0.9
+  - name: auto with notice
+    impacts: [low, medium]
+    min_confidence: 0.8
+  - name: human approval
+    impacts: [low, medium, high]
+    min_confidence: 0.0
+  - name: executive approval
+    impacts: [critical]
+    min_confidence: 0.0
+
+# Which response action an incident gets. First match wins; `if` lists incident features that must be 1.
+playbooks:
+  - action: Isolate the backup server and stop scheduled transfers
+    impact: critical
+    if: [service_account]
+  - action: Revoke sessions, reset password, block the destination
+    impact: medium
+    if: [ti_hit]
+  - action: Revoke sessions and require re-authentication
+    impact: medium
+    if: [new_asn]
+  - action: Suspend the account pending review with the manager
+    impact: high
+    if: []

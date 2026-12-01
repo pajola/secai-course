@@ -1,0 +1,21 @@
+[project]
+name = "ai-soc-workflow"
+version = "0.1.0"
+description = "SecAI+ M08 demo: one day in an AI-assisted SOC, from alert to closed ticket"
+requires-python = ">=3.11"
+dependencies = [
+    "pandas>=2.2",
+    "numpy>=1.26",
+    "scikit-learn>=1.5",
+    "rich>=13",
+    "plotext>=5.3,<6",            # 6.x replaced the classic plt.plot API
+    "pyyaml>=6",
+    "ollama>=0.4",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "tests"]

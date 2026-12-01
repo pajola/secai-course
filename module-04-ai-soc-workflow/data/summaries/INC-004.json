@@ -1,0 +1,64 @@
+{
+  "incident_id": "INC-004",
+  "model": "qwen2.5:1.5b",
+  "generated_with": "qwen2.5:1.5b, temperature 0, 77 s",
+  "note": "Real output of the model above, saved for students without Ollama (uv run soc.py summarize --no-llm).",
+  "report": {
+    "title": "Incident Report: Unauthorized Access Attempt on CRM System",
+    "summary": "A user, f.greco, attempted to access the CRM system on multiple occasions, including sign-ins, process executions, and file transfers, without proper authentication.",
+    "recommendation": "The system should be enhanced with stricter authentication measures to prevent unauthorized access and ensure data security.",
+    "claims": [
+      {
+        "text": "Event ID EV-012446 shows that f.greco accessed the system on host WS-LN-01 with IP 192.0.2.240.",
+        "entity": "f.greco",
+        "event_ids": [
+          "EV-012446"
+        ]
+      },
+      {
+        "text": "Event ID EV-012457-012461 shows that f.greco failed to sign in on host WS-LN-01 multiple times, indicating a persistent attempt to access the system without proper authentication.",
+        "entity": "f.greco",
+        "event_ids": [
+          "EV-012457",
+          "EV-012458",
+          "EV-012459"
+        ]
+      },
+      {
+        "text": "Event ID EV-012463-012465 shows that f.greco failed to sign in on host WS-LN-01 multiple times, indicating a persistent attempt to access the system without proper authentication.",
+        "entity": "f.greco",
+        "event_ids": [
+          "EV-012463",
+          "EV-012464",
+          "EV-012465"
+        ]
+      },
+      {
+        "text": "Event ID EV-012471-012477 shows that f.greco signed in on host WS-LN-01 multiple times, including sign-ins, process executions, and file transfers, without proper authentication.",
+        "entity": "f.greco",
+        "event_ids": [
+          "EV-012471",
+          "EV-012472",
+          "EV-012473"
+        ]
+      },
+      {
+        "text": "Event ID EV-012478-012479 shows that f.greco signed in on host WS-LN-01 multiple times, including sign-ins, process executions, and file transfers, without proper authentication.",
+        "entity": "f.greco",
+        "event_ids": [
+          "EV-012478",
+          "EV-012479"
+        ]
+      },
+      {
+        "text": "Event ID EV-012477-012479 shows that f.greco signed in on host WS-LN-01 multiple times, including sign-ins, process executions, and file transfers, without proper authentication.",
+        "entity": "f.greco",
+        "event_ids": [
+          "EV-012477",
+          "EV-012478",
+          "EV-012479"
+        ]
+      }
+    ]
+  }
+}

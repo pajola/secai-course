@@ -1,0 +1,6 @@
+technique_id,name,tactic
+T1110.001,Brute Force: Password Guessing,Credential Access
+T1078,Valid Accounts,"Initial Access, Persistence, Privilege Escalation, Stealth"
+T1059.001,Command and Scripting Interpreter: PowerShell,Execution
+T1071.001,Application Layer Protocol: Web Protocols,Command and Control
+T1567,Exfiltration Over Web Service,Exfiltration

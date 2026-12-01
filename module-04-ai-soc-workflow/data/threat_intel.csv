@@ -1,0 +1,6 @@
+indicator,type,verdict,source,note
+files-drop.example,domain,malicious,local TI list,file-drop service seen in 2025 data-theft cases
+203.0.113.80,ip,malicious,local TI list,hosts files-drop.example
+203.0.113.45,ip,suspicious,local TI list,VPS range used for credential stuffing
+AS64505,asn,benign,IT Ops,Northvale corporate VPN egress (Frankfurt)
+offsite-backup.example,domain,benign,IT Ops,contracted off-site backup provider
