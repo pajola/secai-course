@@ -20,7 +20,7 @@ uv run soc.py respond --threshold 0.6
 `a.costa` moved to IT Ops weeks ago, but `data/directory.csv` still lists her in Customer Service.
 
 1. Run `uv run soc.py ueba` and note her peer z and risk.
-2. In `data/directory.csv`, change her row to `a.costa,IT Ops,IT staff,j.serra,WS-CS-01`.
+2. In `data/directory.csv`, change her row to `a.costa,IT Ops,IT Ops staff,j.serra,WS-CS-01`.
 3. Rerun `uv run soc.py ueba`. What happened to her peer z, her risk, and the number of risky accounts?
 4. Rerun `uv run soc.py correlate`. How many incidents now?
 
@@ -53,7 +53,17 @@ uv run soc.py feedback --broad
 
 *Think:* which kinds of LLM mistakes can a citation check catch, and which can it never catch?
 
-## 5. (Optional) Make the insider louder or quieter
+## 5. Investigate someone nobody flagged
+
+`r.marchetti` (IT Ops) has risk 40: just under the alert line of 45.
+
+1. `uv run soc.py investigate r.marchetti`. Which feature pushes his risk up? Is it unusual for him, for his peers, or both?
+2. `uv run soc.py logs r.marchetti` and `uv run soc.py logs r.marchetti --day all --source proxy --n 60`. Where does his data go?
+3. Write his analyst's notes in `data/analyst_notes.yaml`, copying the shape of another entry (why, questions, evidence, verdict, conclusion).
+   Use `{placeholders}` such as `{today_mb_out}` and `{peer_mb_out}` (the full list is in `facts()` in `soc/investigate.py`).
+4. Rerun `investigate`. Would you lower the alert line to 40 to catch accounts like his? What would that cost?
+
+## 6. (Optional) Make the insider louder or quieter
 
 In `soc/generate.py`, change `INSIDER_RAMP_DAYS` from 21 to 5, then run `uv run soc.py generate` and `uv run soc.py ueba`.
 Does *self* catch her now? Then try 30. Run `uv run pytest` and read which teaching outcomes broke.

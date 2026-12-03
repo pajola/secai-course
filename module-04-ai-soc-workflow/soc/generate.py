@@ -251,7 +251,7 @@ def generate(seed: int) -> dict[str, pd.DataFrame]:
         tables[name]["ts"] = tables[name]["ts"].dt.strftime("%Y-%m-%d %H:%M:%S")
 
     hr_group = {u: g for g, users in PEOPLE.items() for u in users}          # what the HR directory says
-    directory = [dict(user=u, group=g, title="Team lead" if MANAGERS[g] == u else g.split()[0] + " staff",
+    directory = [dict(user=u, group=g, title=f"{g} team lead" if MANAGERS[g] == u else f"{g} staff",
                       manager=MANAGERS[g] if MANAGERS[g] != u else "c.director", workstation=ws[u][0])
                  for u, g in hr_group.items()]
     directory += [dict(user=s, group="Service accounts", title="service account", manager="j.serra", workstation="-")

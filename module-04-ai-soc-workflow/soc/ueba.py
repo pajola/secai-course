@@ -7,7 +7,6 @@ Three detectors look at each account's shift day:
 They are combined into one 0-100 risk score, and every point of risk is traced back to a feature."""
 import numpy as np
 import pandas as pd
-import plotext as plt
 from rich.table import Table
 from rich.text import Text
 from sklearn.ensemble import IsolationForest
@@ -41,8 +40,9 @@ def daily_features(events: pd.DataFrame, directory: pd.DataFrame) -> pd.DataFram
     seen_self, seen_peer, new_self, new_peer = {}, {}, {}, {}
     for (user, day), asns in ok.groupby(["user", "day"]).asn.agg(set).sort_index(level=1).items():
         g = group.get(user, "?")
-        new_self[user, day] = int(bool(asns - seen_self.get(user, set())))
-        new_peer[user, day] = int(bool(asns - seen_peer.get(g, set())))
+        if user in seen_self:                   # on an account's first day there is no past to compare with
+            new_self[user, day] = int(bool(asns - seen_self[user]))
+            new_peer[user, day] = int(bool(asns - seen_peer.get(g, set())))
         seen_self.setdefault(user, set()).update(asns)
         seen_peer.setdefault(g, set()).update(asns)
     key = list(zip(feats.user, feats.day))
@@ -59,17 +59,20 @@ def robust_z(x: float, baseline: pd.Series, floor: float, two_sided: bool) -> fl
     return abs(z) if two_sided else max(z, 0.0)
 
 
+def forest(feats: pd.DataFrame) -> np.ndarray:
+    """Isolation Forest over every user-day (history and shift day), unsupervised. 0 = ordinary, 1 = most isolated."""
+    X = np.column_stack([feats.login_hour, np.log1p(feats.distinct_hosts), np.log1p(feats.distinct_resources),
+                         np.log1p(feats.mb_out), feats.new_asn_self])
+    model = IsolationForest(n_estimators=300, random_state=CONFIG["seed"]).fit(X)
+    raw = -model.score_samples(X)
+    return (raw - raw.min()) / (raw.max() - raw.min())
+
+
 def score(feats: pd.DataFrame, shift_day: pd.Timestamp) -> pd.DataFrame:
     cfg = CONFIG["ueba"]
     history = feats[feats.day < shift_day]
     today = feats[feats.day == shift_day].set_index("user")
-
-    # Isolation Forest over every user-day (history and shift day), unsupervised
-    X = np.column_stack([feats.login_hour, np.log1p(feats.distinct_hosts), np.log1p(feats.distinct_resources),
-                         np.log1p(feats.mb_out), feats.new_asn_self])
-    forest = IsolationForest(n_estimators=300, random_state=CONFIG["seed"]).fit(X)
-    raw = -forest.score_samples(X)
-    feats = feats.assign(iforest=(raw - raw.min()) / (raw.max() - raw.min()))
+    feats = feats.assign(iforest=forest(feats))
     if_today = feats[feats.day == shift_day].set_index("user").iforest
 
     rows = []
@@ -105,6 +108,19 @@ def score(feats: pd.DataFrame, shift_day: pd.Timestamp) -> pd.DataFrame:
     return pd.DataFrame(rows).sort_values("risk", ascending=False).reset_index(drop=True)
 
 
+def compute() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """events, directory, daily features (with the Isolation Forest score) and today's scores: used by every UEBA act.
+    Also writes out/ueba.csv and out/alerts_ueba.csv, so any act can feed the next stages."""
+    from soc.generate import SHIFT_DAY
+    events = load_events()
+    directory = pd.read_csv(DATA / "directory.csv")
+    feats = daily_features(events, directory)
+    scores = score(feats, SHIFT_DAY)
+    scores.to_csv(out("ueba.csv"), index=False)
+    ueba_alerts(scores, events, SHIFT_DAY).to_csv(out("alerts_ueba.csv"), index=False)
+    return events, directory, feats.assign(iforest=forest(feats)), scores
+
+
 def label(feature: str) -> str:
     return FEATURES[feature][0] if feature in FEATURES else "new ASN"
 
@@ -116,8 +132,11 @@ def evidence(events: pd.DataFrame, user: str, feature: str, day: pd.Timestamp, l
     if feature == "mb_out":
         rows = today[(today.source == "proxy") & ~today.dest_domain.fillna("").str.endswith(INTERNAL)]
         rows = rows.sort_values("bytes_out", ascending=False)
-    elif feature == "distinct_resources":
+    elif feature == "distinct_resources":                   # the densest half hour of requests: the burst
         rows = today[today.source == "proxy"]
+        if len(rows):
+            burst = rows.ts.dt.floor("30min").value_counts().idxmax()
+            rows = rows[rows.ts.dt.floor("30min") == burst]
     elif feature == "new_asn":
         known = set(mine[(mine.ts.dt.normalize() < day) & (mine.source == "signin")].asn)
         rows = today[(today.source == "signin") & (today.result == "success") & ~today.asn.isin(known)]
@@ -145,37 +164,16 @@ def mark(z: float, flagged: bool) -> Text:
     return Text(f"{shown} ●", style="attack") if flagged else Text(f"{shown} ·", style="dim")
 
 
-def insider_chart(feats: pd.DataFrame, user: str) -> str:
-    """The user's daily MB sent outside against the band of their peers (10th-90th percentile)."""
-    group = feats[feats.user == user].group.iloc[0]
-    days = sorted(feats.day.unique())
-    peers = feats[(feats.group == group) & (feats.user != user)].groupby("day").mb_out
-    lo, hi = peers.quantile(0.1).reindex(days).values, peers.quantile(0.9).reindex(days).values
-    mine = feats[feats.user == user].set_index("day").mb_out.reindex(days).values
-    x = list(range(1, len(days) + 1))
-    plt.clf()
-    plt.plot_size(78, 14)
-    plt.theme("clear")
-    plt.plot(x, hi, color="gray", label=f"{group} peers, 90th pct")
-    plt.plot(x, lo, color="gray", label="10th pct")
-    plt.plot(x, mine, color="red", marker="dot", label=user)
-    plt.title(f"{user}: MB sent outside per day, last {len(days)} working days")
-    plt.xlabel("day (31 = shift day)")
-    return plt.build()
-
-
 def run(opts) -> None:
-    from soc.generate import SHIFT_DAY
-    stage_header(2, "ueba", "Three detectors judge every account's shift day: against itself, against its peers, "
-                             "and with an Isolation Forest. One 0-100 risk score, with the reasons.", "8.2")
-    events = load_events()
-    directory = pd.read_csv(DATA / "directory.csv")
-    feats = daily_features(events, directory)
-    scores = score(feats, SHIFT_DAY)
-    alerts = ueba_alerts(scores, events, SHIFT_DAY)
-    scores.to_csv(out("ueba.csv"), index=False)
-    alerts.to_csv(out("alerts_ueba.csv"), index=False)
-    headline((len(scores), "accounts"), (len(alerts), f"risky (risk ≥ {CONFIG['ueba']['alert_risk']})"))
+    from soc import scorecard
+    stage_header("2d", "ueba", "Combine the three detectors into one 0-100 risk score per account, with the reasons. "
+                               "Risky accounts become alerts for stage 3.", "8.2")
+    _, _, _, scores = compute()
+    n_alerts = int((scores.risk >= CONFIG["ueba"]["alert_risk"]).sum())
+    w = CONFIG["ueba"]["weights"]
+    headline((len(scores), "accounts"), (n_alerts, f"risky (risk ≥ {CONFIG['ueba']['alert_risk']})"))
+    console.print(f"[dim]  risk = {w['self']} × self + {w['peer']} × peer + {w['iforest']} × Isolation Forest "
+                  f"(each scaled to 0-1; a z of {CONFIG['ueba']['z_cap']} or more counts as 1)[/]")
     reveal(opts)
 
     truth = pd.read_csv(DATA / "ground_truth.csv").set_index("entity")
@@ -189,22 +187,9 @@ def run(opts) -> None:
                       Text(f"{x.iforest:.2f} {'●' if x.iforest_flag else '·'}", style="attack" if x.iforest_flag else "dim"),
                       risk_bar(x.risk, 8), "; ".join(x.contributors.split("; ")[:2]))
     console.print(table)
+    console.print("[dim]  No single detector finds both attacks without false alarms. Together they find both; "
+                  "the false alarms are stage 5's and 7's problem.[/]")
     reveal(opts)
-
-    s = scores.set_index("user")
-    notes = [
-        ("f.greco", "flagged by SELF and PEER: a new network (ASN), "
-                    f"{s.z_self_distinct_resources['f.greco']:.0f}σ more customer files than usual, gigabytes sent out"),
-        ("s.ferri", f"caught by PEER (z {s.peer_z['s.ferri']:.0f}), MISSED by SELF (z {s.self_z['s.ferri']:.1f}): "
-                    "three weeks of slow growth became her own 'normal'"),
-        ("a.costa", f"flagged by PEER only (z {s.peer_z['a.costa']:.1f}): she now works in IT Ops, "
-                    "but HR still compares her with Customer Service"),
-        ("svc-backup", f"NORMAL for itself (self z {s.self_z['svc-backup']:.1f}): 20 GB every night is what it always does"),
-    ]
-    console.print("[bold]What to notice[/]")
-    for user, note in notes:
-        console.print(f"  [bold]{user:11s}[/] {note}")
-    reveal(opts)
-    console.print(Text.from_ansi(insider_chart(feats, "s.ferri")))
+    scorecard.show("rules + UEBA", "Detection scorecard: rules and the three UEBA detectors together")
     if opts.verbose:
         console.print(scores.drop(columns=["contributors"]).to_string(index=False))

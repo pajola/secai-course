@@ -1,36 +1,36 @@
 user,group,title,manager,workstation
 f.greco,Loans,Loans staff,c.bianchi,WS-LN-01
 l.marino,Loans,Loans staff,c.bianchi,WS-LN-02
-c.bianchi,Loans,Team lead,c.director,WS-LN-03
+c.bianchi,Loans,Loans team lead,c.director,WS-LN-03
 p.romano,Loans,Loans staff,c.bianchi,WS-LN-04
 e.colombo,Loans,Loans staff,c.bianchi,WS-LN-05
 d.ricci,Loans,Loans staff,c.bianchi,WS-LN-06
 s.gallo,Loans,Loans staff,c.bianchi,WS-LN-07
 v.conti,Loans,Loans staff,c.bianchi,WS-LN-08
-a.costa,Customer Service,Customer staff,g.fontana,WS-CS-01
-m.rossi,Customer Service,Customer staff,g.fontana,WS-CS-02
-g.fontana,Customer Service,Team lead,c.director,WS-CS-03
-r.moretti,Customer Service,Customer staff,g.fontana,WS-CS-04
-b.barbieri,Customer Service,Customer staff,g.fontana,WS-CS-05
-t.lombardi,Customer Service,Customer staff,g.fontana,WS-CS-06
-n.giordano,Customer Service,Customer staff,g.fontana,WS-CS-07
-i.rinaldi,Customer Service,Customer staff,g.fontana,WS-CS-08
+a.costa,Customer Service,Customer Service staff,g.fontana,WS-CS-01
+m.rossi,Customer Service,Customer Service staff,g.fontana,WS-CS-02
+g.fontana,Customer Service,Customer Service team lead,c.director,WS-CS-03
+r.moretti,Customer Service,Customer Service staff,g.fontana,WS-CS-04
+b.barbieri,Customer Service,Customer Service staff,g.fontana,WS-CS-05
+t.lombardi,Customer Service,Customer Service staff,g.fontana,WS-CS-06
+n.giordano,Customer Service,Customer Service staff,g.fontana,WS-CS-07
+i.rinaldi,Customer Service,Customer Service staff,g.fontana,WS-CS-08
 s.ferri,Finance,Finance staff,o.caruso,WS-FN-01
-o.caruso,Finance,Team lead,c.director,WS-FN-02
+o.caruso,Finance,Finance team lead,c.director,WS-FN-02
 k.mancini,Finance,Finance staff,o.caruso,WS-FN-03
 z.leone,Finance,Finance staff,o.caruso,WS-FN-04
 u.longo,Finance,Finance staff,o.caruso,WS-FN-05
 h.gentile,Finance,Finance staff,o.caruso,WS-FN-06
 y.martini,Finance,Finance staff,o.caruso,WS-FN-07
 w.vitale,Finance,Finance staff,o.caruso,WS-FN-08
-g.bruno,IT Ops,IT staff,j.serra,WS-IT-01
-j.serra,IT Ops,Team lead,c.director,WS-IT-02
-q.ferrara,IT Ops,IT staff,j.serra,WS-IT-03
-x.santoro,IT Ops,IT staff,j.serra,WS-IT-04
-r.marchetti,IT Ops,IT staff,j.serra,WS-IT-05
-l.villa,IT Ops,IT staff,j.serra,WS-IT-06
-m.cattaneo,IT Ops,IT staff,j.serra,WS-IT-07
-d.parisi,IT Ops,IT staff,j.serra,WS-IT-08
+g.bruno,IT Ops,IT Ops staff,j.serra,WS-IT-01
+j.serra,IT Ops,IT Ops team lead,c.director,WS-IT-02
+q.ferrara,IT Ops,IT Ops staff,j.serra,WS-IT-03
+x.santoro,IT Ops,IT Ops staff,j.serra,WS-IT-04
+r.marchetti,IT Ops,IT Ops staff,j.serra,WS-IT-05
+l.villa,IT Ops,IT Ops staff,j.serra,WS-IT-06
+m.cattaneo,IT Ops,IT Ops staff,j.serra,WS-IT-07
+d.parisi,IT Ops,IT Ops staff,j.serra,WS-IT-08
 svc-backup,Service accounts,service account,j.serra,-
 svc-monitor,Service accounts,service account,j.serra,-
 svc-reports,Service accounts,service account,j.serra,-

@@ -1,0 +1,94 @@
+# Analyst's notes for the six accounts seeded in the shift day, shown by `uv run soc.py investigate <account>`.
+# They are the reasoning an analyst would talk through: why the account showed up, what to ask, what the evidence says.
+# Words in {braces} are filled in from the data (see `facts()` in soc/investigate.py), so the numbers stay true.
+
+_default:
+  questions:
+    - Which rule or detector raised it, and on which feature?
+    - Is today unusual for this account, for its peers, or both?
+    - Which raw log lines explain it? Open them.
+    - Is there a boring explanation (new job, travel, maintenance, a scheduled task)? Who could confirm it?
+
+f.greco:
+  verdict: attack
+  why: "Rules R1, R2, R4 and R5 fired, and UEBA scores her {risk}/100: self z {self_z_shown}, peer z {peer_z_shown}, Isolation Forest {iforest}."
+  questions:
+    - "Has she ever signed in from this network before? (today: {asns_today}; countries {countries_today})"
+    - "Why did MFA not prompt on the second sign-in?"
+    - "Does a loans officer usually open {today_distinct_resources} different customer files in a day? (her median: {own_distinct_resources})"
+    - "Why is a loans officer's session on the backup server, and why does it send data outside?"
+  evidence:
+    - "{n_failed} failed sign-ins from {failed_from} in five minutes: password guessing."
+    - "Then a success from the same IP with 'mfa=not prompted (session token)': her session from the office was replayed, not a new login."
+    - "Travel at {max_speed} km/h between Italy and the Netherlands: impossible for a person, easy for a stolen token."
+    - "{today_distinct_resources} customer files in about 20 minutes, against a median of {own_distinct_resources} a day."
+    - "rclone.exe on nv-bkp-01 copies a 'staging\\customers' folder; {gb_out} GB leave for {top_dest}, which threat intel lists as malicious."
+  conclusion: "Hijacked account with data exfiltration, staged through the backup server. Revoke her sessions and reset her password, block the destination, and check nv-bkp-01."
+
+s.ferri:
+  verdict: attack
+  why: "No rule fired. UEBA scores her {risk}/100 only because of her PEERS: {peer_feature} z {peer_z}. Her own baseline says z {self_z}: normal."
+  questions:
+    - "Do other Finance staff send this much outside? (today she sent {today_mb_out} MB; the Finance median is {peer_mb_out} MB a day)"
+    - "Why does her own baseline not mind? (her own 30-day median is already {own_mb_out} MB)"
+    - "Where does the data go, and since when?"
+    - "Is there a business reason, a project, a manager who approved it?"
+  evidence:
+    - "Her biggest upload every day goes to {top_dest}, a personal cloud-storage site, not a Northvale service."
+    - "It grew a little every day: {gb_to_top_dest} GB in total over {days_to_top_dest} working days."
+    - "Each day looks only slightly worse than the day before, so her own baseline drifted with her: slow and low."
+  conclusion: "Probable insider data exfiltration. Self-baselines miss slow drift; peers catch it. Escalate to her manager and HR before acting: suspension is a human decision."
+
+a.costa:
+  verdict: benign
+  why: "No rule fired. UEBA scores her {risk}/100 because of her PEERS (Customer Service, as HR lists her): {peer_feature} z {peer_z}. Her own baseline says z {self_z}."
+  questions:
+    - "Who are her peers, according to whom? HR says {group}."
+    - "Does she behave like Customer Service, or like another team? (first login {today_login_hour}, {today_distinct_hosts} hosts, {today_mb_out} MB out)"
+    - "Has her behaviour changed recently, or has it been like this for weeks?"
+    - "Who can confirm what her job is today?"
+  evidence:
+    - "Customer Service median: first login {customer_login_hour}, {customer_distinct_hosts} host(s), {customer_mb_out} MB out a day."
+    - "IT Ops median: first login {it_login_hour}, {it_distinct_hosts} hosts, {it_mb_out} MB out a day. She matches IT Ops."
+    - "Her own baseline accepts today (self z {self_z}): she has worked like this for weeks."
+    - "She signs in to servers ({servers_today}), as IT Ops does."
+  conclusion: "Benign: she moved to IT Ops and the HR record was never updated. Fix the directory; the peer detector is only as good as the data behind it."
+
+svc-backup:
+  verdict: benign
+  why: "Rule R5 fired four times (large outbound transfer). UEBA: self z {self_z} (normal for itself), no peer group, but Isolation Forest {iforest}."
+  questions:
+    - "Is this transfer new, or does it happen every night?"
+    - "Where does it go? Is the destination known?"
+    - "Why does the Isolation Forest still flag it?"
+  evidence:
+    - "{gb_out} GB to {top_dest} tonight; more than 10 GB on {nights_over_10gb} nights out of 31: every night, at 02:00."
+    - "{top_dest} is listed in threat intel as benign: the contracted off-site backup provider."
+    - "The Isolation Forest has no idea who is who: a 20 GB night is rare among all user-days, so it is an outlier, even though it is routine."
+  conclusion: "Benign: the nightly backup. Tune the rule for this account and destination, narrowly. Do not suppress the whole server (stage 8 shows why)."
+
+m.rossi:
+  verdict: benign
+  why: "Rule R2 fired (impossible travel at {max_speed} km/h). UEBA: self z {self_z} on {self_feature} (a network she has never used), peers z {peer_z}."
+  questions:
+    - "Which network is the second sign-in from? (today: {asns_today})"
+    - "Do her colleagues use that network?"
+    - "Same session, same workstation?"
+  evidence:
+    - "The second sign-in comes from AS64505, which threat intel lists as Northvale's corporate VPN, exiting in Frankfurt."
+    - "Her peers use that VPN regularly, so the peer detector stays quiet; only her own baseline finds it new."
+    - "MFA passed, same workstation, same session: she switched on the VPN; she did not travel."
+  conclusion: "Benign: the corporate VPN looks like travel. Add the VPN's exit points to the impossible-travel rule's allow list."
+
+g.bruno:
+  verdict: benign
+  why: "Rule R3 fired five times: encoded PowerShell on four servers. UEBA risk {risk}/100: nothing unusual about him."
+  questions:
+    - "What does the encoded command actually say?"
+    - "Has it run before, from the same account, on the same servers?"
+    - "Is it on the change calendar?"
+  evidence:
+    - "Decoded, the command is: {decoded}"
+    - "The same command ran on {same_cmd_days} days in the last six weeks: every Tuesday, around 10:15."
+    - "His behaviour today is normal for himself and for IT Ops."
+  conclusion: "Benign: the weekly maintenance script. Ask IT Ops to sign it or stop encoding it, and allow-list this exact command for this account."

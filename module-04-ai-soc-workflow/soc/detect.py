@@ -1,5 +1,6 @@
 """Stage 1 · detect: five pattern-matching rules over the shift day's events, each mapped to MITRE ATT&CK.
 Rules fire once per matching event, so one burst of activity produces many raw alerts (stage 3 merges them)."""
+import base64
 import math
 
 import pandas as pd
@@ -7,6 +8,7 @@ from rich.table import Table
 
 from soc.common import DATA, SEVERITY_STYLE, console, headline, load_events, out, reveal, stage_header
 from soc.generate import SHIFT_DAY
+from soc.logs import LEGEND, log_table
 
 # rule id: (name, ATT&CK technique id, severity) — the technique names are in data/attack_techniques.csv
 RULES = {
@@ -73,15 +75,44 @@ def detect(events: pd.DataFrame, intel: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+def what_the_soc_sees(events: pd.DataFrame) -> None:
+    """Three real lines from each log source, so everything after this is grounded in raw data."""
+    day = events[events.ts.dt.normalize() == SHIFT_DAY]
+    console.print("[bold]What the SOC sees[/]: three log sources, one line per event. A few lines from this morning:")
+    for source in ("signin", "process", "proxy"):
+        rows = day[(day.source == source) & ~day.user.str.startswith("svc-")]
+        sample = rows.iloc[[len(rows) // 8, len(rows) // 4, len(rows) // 3]]
+        console.print(log_table(sample, title=f"{source}: {LEGEND[source]}"))
+
+
+def mechanics(alerts: pd.DataFrame, events: pd.DataFrame) -> None:
+    """Two rules worked out by hand: what a rule really checks."""
+    by_id = events.set_index("event_id")
+    travel = alerts[(alerts.rule == "R2") & (alerts.user == "m.rossi")].iloc[0]
+    a, b = (by_id.loc[i] for i in travel.event_ids.split(";"))
+    minutes = (b.ts - a.ts).total_seconds() / 60
+    dist = km(a.country, b.country)
+    console.print(f"[bold]R2 by hand[/] (m.rossi): {a.ts:%H:%M} from {a.country} ({a.asn}), {b.ts:%H:%M} from {b.country} ({b.asn}) "
+                  f"→ {dist:,.0f} km in {minutes:.0f} min = [num]{dist / (minutes / 60):,.0f} km/h[/] > 900 → alert. "
+                  "[dim]The rule knows distances and clocks, not that AS64505 is the company VPN.[/]")
+    enc = alerts[alerts.rule == "R3"].iloc[0]
+    cmd = by_id.loc[enc.event_ids.split(";")[0]].cmdline
+    decoded = base64.b64decode(cmd.split()[-1]).decode("utf-16-le")
+    console.print(f"[bold]R3 by hand[/] (g.bruno): the rule matches '-EncodedCommand'. Decoded (base64, UTF-16): "
+                  f"[num]{decoded}[/]. [dim]The rule can't tell a maintenance script from malware; an analyst can.[/]")
+
+
 def run(opts) -> None:
+    from soc import scorecard
     stage_header(1, "detect", "Five pattern-matching rules scan the shift day; every hit is a raw alert, mapped to ATT&CK.", "8.1")
     events = load_events()
     intel = pd.read_csv(DATA / "threat_intel.csv")
     alerts = detect(events, intel)
     alerts.to_csv(out("alerts_raw.csv"), index=False)
     n_day = (events.ts.dt.normalize() == SHIFT_DAY).sum()
-    headline((n_day, "events on the shift day"), (len(alerts), "raw alerts"))
+    what_the_soc_sees(events)
     reveal(opts)
+    headline((n_day, "events on the shift day"), (len(alerts), "raw alerts"))
 
     names = pd.read_csv(DATA / "attack_techniques.csv").set_index("technique_id").name
     table = Table(title="Raw alerts by rule", title_justify="left")
@@ -95,3 +126,7 @@ def run(opts) -> None:
     if opts.verbose:
         console.print(alerts[["alert_id", "ts", "rule", "user", "host", "detail"]].to_string(index=False))
     console.print("[dim]  Rules fire on every matching event: the same burst shows up many times. Stage 3 merges them.[/]")
+    reveal(opts)
+    mechanics(alerts, events)
+    reveal(opts)
+    scorecard.show("rules", "Detection scorecard: rules only")

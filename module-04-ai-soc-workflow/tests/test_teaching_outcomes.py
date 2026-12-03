@@ -118,3 +118,49 @@ def test_only_documentation_ips_asns_and_domains():
     assert all(any(ipaddress.ip_address(ip) in n for n in docs) for ip in ips)
     assert all(64496 <= int(a[2:]) <= 64511 for a in events.asn.dropna().unique())
     assert all(d.endswith(".example") for d in events.dest_domain.dropna().unique())
+
+
+# --- the storyline: what each layer adds (scorecard) -------------------------------------------------
+@pytest.mark.parametrize("layer, caught, false_alarms", [
+    ("rules", {"f.greco"}, {"svc-backup", "m.rossi", "g.bruno"}),
+    ("self", {"f.greco"}, {"m.rossi"}),
+    ("peer", {"f.greco", "s.ferri"}, {"a.costa"}),
+    ("Isolation Forest", {"f.greco"}, {"svc-backup"}),
+    ("rules + UEBA", {"f.greco", "s.ferri"}, {"svc-backup", "m.rossi", "g.bruno", "a.costa"}),
+])
+def test_scorecard_layers(shift, layer, caught, false_alarms):
+    from soc import scorecard
+    truth = pd.read_csv(DATA / "ground_truth.csv")
+    found = scorecard.layers()[layer]
+    assert found & set(truth.entity) == caught | false_alarms
+
+
+# --- investigation: notes are complete, evidence is in the raw logs ------------------------------------
+@pytest.mark.parametrize("account", ["f.greco", "s.ferri", "a.costa", "svc-backup", "m.rossi", "g.bruno"])
+def test_analyst_notes_fill_every_number(shift, account):
+    import yaml
+    from soc import investigate
+    from soc.ueba import compute
+    events, _, feats, scores = compute()
+    facts = investigate.facts(account, events, feats, scores)
+    note = yaml.safe_load((DATA / "analyst_notes.yaml").read_text())[account]
+    for text in [note["why"], note["conclusion"], *note["questions"], *note["evidence"]]:
+        text.format_map(facts)                               # raises KeyError on an unknown {placeholder}
+
+
+def test_investigation_finds_the_exfiltration_lines(shift):
+    from soc import investigate
+    from soc.ueba import compute
+    events, _, _, scores = compute()
+    greco = investigate.evidence_rows("f.greco", events, scores, limit=14)
+    assert "rclone.exe" in set(greco.process.dropna())
+    assert "files-drop.example" in set(greco.dest_domain.dropna())
+    ferri = investigate.history_rows("s.ferri", events)
+    assert (ferri.dest_domain == "cloudbox.example").all() and ferri.bytes_out.is_monotonic_increasing
+
+
+def test_logs_filter():
+    from soc.logs import select
+    rows = select(load_events(), user="f.greco", source="signin", day="shift")
+    assert (rows.user == "f.greco").all() and (rows.source == "signin").all()
+    assert (rows.result == "failure").sum() == 8

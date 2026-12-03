@@ -63,8 +63,8 @@ One shift in Northvale's security operations centre, replayed from a command lin
 Pattern rules mapped to **MITRE ATT&CK**, **UEBA** with self, peer and Isolation Forest baselines (a slow insider is caught by her peers and missed by
 her own baseline), a calibrated classifier, a local LLM report whose citations are checked, a response policy with human and executive approval,
 and analyst feedback that retrains the classifier, including a broad suppression rule that hides a real attack.
-Runs locally on a CPU (`uv run soc.py all`; Ollama optional). See the [module README](module-04-ai-soc-workflow/README.md),
-[RECORDING.md](module-04-ai-soc-workflow/RECORDING.md) and [EXERCISES.md](module-04-ai-soc-workflow/EXERCISES.md).
+Runs locally on a CPU (`uv run soc.py all`; Ollama optional). See the [module README](module-04-ai-soc-workflow/README.md), the student
+[CHEATSHEET.md](module-04-ai-soc-workflow/CHEATSHEET.md), [EXERCISES.md](module-04-ai-soc-workflow/EXERCISES.md) and [RECORDING.md](module-04-ai-soc-workflow/RECORDING.md).
 
 *More modules coming soon.*
 
@@ -133,7 +133,7 @@ secai-course/
 │   ├── pyproject.toml
 │   └── uv.lock
 └── module-04-ai-soc-workflow/
-    ├── README.md  RECORDING.md  EXERCISES.md
+    ├── README.md  CHEATSHEET.md  EXERCISES.md  RECORDING.md
     ├── soc.py                    ← CLI: uv run soc.py <stage> | all
     ├── soc/                      ← one file per stage (generate, detect, ueba, … close)
     ├── data/                     ← generated logs, lookups, labelled history, saved LLM summary

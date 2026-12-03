@@ -15,8 +15,9 @@ def opts(**kw):
 
 @pytest.fixture(scope="session")
 def shift():
-    from soc import close, correlate, detect, enrich, respond, score, summarize, ueba
-    for stage in (detect, ueba, correlate, enrich, score, summarize, respond, close):
+    from soc import (close, correlate, detect, enrich, iforest_view, peer_baseline, respond, score, self_baseline,
+                     summarize, ueba)
+    for stage in (detect, self_baseline, peer_baseline, iforest_view, ueba, correlate, enrich, score, summarize, respond, close):
         stage.run(opts())
     from soc.common import OUT
     return OUT

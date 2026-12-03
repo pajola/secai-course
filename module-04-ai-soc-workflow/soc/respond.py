@@ -110,3 +110,6 @@ def run(opts) -> None:
             log_approval(dict(entry, decided_by="policy (automatic)", decision=decisions.at[i, "status"]))
     decisions.to_csv(out("decisions.csv"), index=False)
     console.print("[dim]  Every decision, automatic or human, is logged to out/approvals.jsonl.[/]")
+    reveal(opts)
+    from soc import scorecard
+    scorecard.show("triage", "Detection scorecard: from detection to decision")

@@ -25,7 +25,7 @@ def enrich_alert(a, lk) -> dict:
     hosts = [h for h in str(a.host).split(";") if h in assets.index]
     indicators = [i for i in str(a.dest).split(";") + str(a.detail).split() if i in intel.index]
     return {
-        "user role": f"{user.title}, {user.group} (manager {user.manager})",
+        "user role": f"{user.title} (manager {user.manager})",
         "asset": "; ".join(f"{h}: {assets.type[h]}, criticality {assets.criticality[h]}/4" for h in hosts) or "workstation",
         "threat intel": "; ".join(f"{i}: {intel.verdict[i].upper()} ({intel.note[i]})" for i in dict.fromkeys(indicators)) or "no match",
         "ATT&CK": (f"{a.technique} {techniques.name[a.technique]} [{techniques.tactic[a.technique]}]"

@@ -3,3 +3,5 @@ __pycache__/
 out/
 # the course .gitignore ignores data/ (downloaded datasets); this lab's generated logs are part of the demo
 !data/
+# personal notes, never committed
+*.local.md
